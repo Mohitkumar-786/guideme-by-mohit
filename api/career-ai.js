@@ -1,11 +1,10 @@
-// api/career-ai.js
 const CAREER_DB = [
   {
     title: "UI/UX & Product Designer",
     tagline: "Design intuitive apps, websites, and digital experiences.",
     whyItFits: "Combines visual creativity with problem-solving and empathy for users.",
     keySkills: ["Figma", "Wireframing", "User Research", "Design Systems"],
-    nextSteps: ["Learn Figma basics", "Redesign 2 popular apps for a portfolio", "Explore B.Des or UX courses"]
+    nextSteps: ["Learn Figma basics", "Redesign 2 apps for a portfolio", "Explore B.Des or UX tracks"]
   },
   {
     title: "Game Narrative & Level Designer",
@@ -59,7 +58,9 @@ const CAREER_DB = [
 ];
 
 function getFallbackCareers(exclude = [], count = 5) {
-  const blocked = new Set((Array.isArray(exclude) ? exclude : []).map((x) => String(x).toLowerCase().trim()));
+  const blocked = new Set(
+    (Array.isArray(exclude) ? exclude : []).map((x) => String(x).toLowerCase().trim())
+  );
   const filtered = CAREER_DB.filter((c) => !blocked.has(c.title.toLowerCase().trim()));
   const pool = filtered.length >= count ? filtered : CAREER_DB;
   return pool.slice(0, count);
@@ -70,7 +71,10 @@ function extractJsonArray(rawText) {
     .replace(/```json\s*/gi, "")
     .replace(/```\s*/g, "")
     .trim();
-  const parsed = JSON.parse(cleaned);
+  const start = cleaned.indexOf("[");
+  const end = cleaned.lastIndexOf("]");
+  const slice = start !== -1 && end !== -1 ? cleaned.slice(start, end + 1) : cleaned;
+  const parsed = JSON.parse(slice);
   if (!Array.isArray(parsed) || parsed.length === 0) {
     throw new Error("Expected non-empty JSON array");
   }
@@ -97,8 +101,11 @@ export default async function handler(req, res) {
     "You are GuideMe, an encouraging career advisor for Indian students.",
     `Suggest 5 unique, practical Indian career paths for stream "${stream || "Undecided"}", passion "${passion || "Exploring"}", hobby "${hobby || "General exploration"}".`,
     `Avoid these titles: ${Array.isArray(exclude) && exclude.length ? exclude.join(", ") : "none"}.`,
-    'Return ONLY a JSON array of 5 objects with keys: title, tagline, whyItFits, keySkills (array), nextSteps (array).'
+    "Return ONLY a JSON array of 5 objects with keys: title, tagline, whyItFits, keySkills (array), nextSteps (array)."
   ].join("\n");
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
 
   try {
     const response = await fetch(
@@ -106,6 +113,7 @@ export default async function handler(req, res) {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -123,7 +131,6 @@ export default async function handler(req, res) {
     const data = await response.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
     const careers = extractJsonArray(rawText).slice(0, 5);
-
     return res.status(200).json({ careers, fallback: false });
   } catch (_) {
     return res.status(200).json({
@@ -131,5 +138,7 @@ export default async function handler(req, res) {
       fallback: true,
       reason: "ai_fallback"
     });
+  } finally {
+    clearTimeout(timer);
   }
 }
