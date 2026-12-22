@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GuideMe — AI Career Path Finder & Student Support</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-cream: #fffdf7;
+      --ink: #002438;
+      --brand-main: #00507a;
+      --brand-mid: #00669b;
+      --brand-light: #0082c4;
+      --teal: #2dd4bf;
+      --mint: #8ff0c9;
+      --yellow: #ffd84d;
+      --ice: #e6f4f9;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-cream);
+      background-image: radial-gradient(rgba(0, 80, 122, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      position: relative;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    #bgParticles {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .brutal-card {
+      background: #ffffff;
+      border: 2.5px solid var(--ink);
+      box-shadow: 6px 6px 0px var(--ink);
+      border-radius: 18px;
+    }
+
+    .brutal-btn {
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+      border-radius: 12px;
+      font-weight: 800;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .brutal-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px var(--ink);
+    }
+
+    .brutal-btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .brutal-btn:disabled,
+    .brutal-btn:disabled:hover,
+    .brutal-btn:disabled:active {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 4px 4px 0px var(--ink);
+    }
+
+    .modal-backdrop {
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Career Roadmap Tree Connectors */
+    .tree-root-stem {
+      width: 3px;
+      height: 28px;
+      background: var(--ink);
+      margin: 0 auto;
+    }
+
+    .tree-branch-bar {
+      width: 82%;
+      height: 3px;
+      background: var(--ink);
+      margin: 0 auto 20px;
+    }
+
+    .career-node-card {
+      position: relative;
+      background: #ffffff;
+      border: 2.5px solid var(--ink);
+      box-shadow: 5px 5px 0px var(--ink);
+      border-radius: 16px;
+    }
+
+    .career-node-card::before {
+      content: "";
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      width: 3px;
+      height: 20px;
+      background: var(--ink);
+      transform: translateX(-50%);
+    }
+
+    .career-node-card.selected {
+      background: var(--brand-main);
+      color: #ffffff;
+    }
+
+    @media (max-width: 1279px) {
+      .tree-branch-bar,
+      .career-node-card::before {
+        display: none;
+      }
+    }
+
+    #cfGrid > .career-node-card:nth-child(n + 6)::before {
+      display: none;
+    }
+
+    /* Skeleton Loader */
+    @keyframes skeletonShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .skeleton-block {
+      background: linear-gradient(90deg, #e6f4f9 25%, #cbe8f3 50%, #e6f4f9 75%);
+      background-size: 200% 100%;
+      animation: skeletonShimmer 1.35s ease-in-out infinite;
+      border-radius: 8px;
+    }
+
+    .skeleton-card {
+      background: #ffffff;
+      border: 2.5px solid var(--ink);
+      box-shadow: 5px 5px 0px var(--ink);
+      border-radius: 16px;
+      padding: 1rem;
+    }
+
+    /* Form Blueprint & Compass Animation */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(8deg); }
+    }
+
+    .blueprint-ring {
+      animation: spinSlow 28s linear infinite;
+    }
+
+    .blueprint-shape {
+      animation: floatSlow 7s ease-in-out infinite;
+    }
+
+    /* Results Aurora + Rays Animation */
+    @keyframes auroraDriftA {
+      0%, 100% { transform: translate3d(-4%, -3%, 0) scale(1); }
+      50% { transform: translate3d(6%, 5%, 0) scale(1.08); }
+    }
+
+    @keyframes auroraDriftB {
+      0%, 100% { transform: translate3d(4%, 3%, 0) scale(1.04); }
+      50% { transform: translate3d(-6%, -4%, 0) scale(0.96); }
+    }
+
+    .aurora-orb-a {
+      background: radial-gradient(circle, rgba(0, 130, 196, 0.24), transparent 70%);
+      animation: auroraDriftA 11s ease-in-out infinite;
+    }
+
+    .aurora-orb-b {
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.24), transparent 70%);
+      animation: auroraDriftB 13s ease-in-out infinite;
+    }
+
+    /* Chat & Results Bubbles / Ripples */
+    @keyframes rippleExpand {
+      0% { transform: scale(0.85); opacity: 0.28; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+
+    @keyframes bubbleRise {
+      0% { transform: translateY(100%) translateX(0); opacity: 0; }
+      20% { opacity: 0.24; }
+      50% { transform: translateY(45%) translateX(10px); }
+      100% { transform: translateY(-20%) translateX(-8px); opacity: 0; }
+    }
+
+    .chat-ripple-ring {
+      position: absolute;
+      border: 2px solid rgba(0, 80, 122, 0.28);
+      border-radius: 9999px;
+      animation: rippleExpand 5.5s ease-out infinite;
+    }
+
+    .chat-bubble {
+      position: absolute;
+      bottom: -24px;
+      border-radius: 9999px;
+      background: rgba(0, 130, 196, 0.2);
+      border: 1.5px solid rgba(0, 80, 122, 0.25);
+      animation: bubbleRise 9s linear infinite;
+    }
+
+    .overlay-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--bg-cream);
+      background-image: radial-gradient(rgba(0, 80, 122, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow-y: auto;
+    }
+
+    .overlay-screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .skeleton-block,
+      .blueprint-ring,
+      .blueprint-shape,
+      .aurora-orb-a,
+      .aurora-orb-b,
+      .chat-ripple-ring,
+      .chat-bubble {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgParticles" aria-hidden="true"></canvas>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 bg-[#fffdf7]/95 backdrop-blur border-b-[2.5px] border-[#002438]">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button type="button" onclick="closeAllOverlays(); GuideMeSFX.click();" class="flex items-center gap-2.5 text-left">
+        <span class="w-9 h-9 rounded-xl bg-[#00507a] text-white font-black flex items-center justify-center border-2 border-[#002438] shadow-[3px_3px_0px_#002438]">G</span>
+        <span class="font-black text-xl tracking-tight text-[#002438]">GuideMe</span>
+      </button>
+
+      <nav class="hidden md:flex items-center gap-2.5">
+        <button type="button" onclick="openCareerFinder(); GuideMeSFX.step();" class="brutal-btn bg-[#ffd84d] text-[#002438] px-4 py-2 text-sm">
+          Career Finder
+        </button>
+        <button type="button" onclick="openSessionModal(); GuideMeSFX.click();" class="brutal-btn bg-[#8ff0c9] text-[#002438] px-4 py-2 text-sm">
+          Talk Now
+        </button>
+        <button type="button" onclick="openMentorLoginModal(); GuideMeSFX.click();" class="brutal-btn bg-white text-[#00507a] px-3.5 py-2 text-sm">
+          Mentor Panel
+        </button>
+        <button id="sfxToggleBtn" type="button" onclick="toggleMuteUI();" class="brutal-btn bg-[#e6f4f9] text-[#002438] px-3 py-2 text-sm" aria-label="Toggle sound effects">
+          SFX On
+        </button>
+      </nav>
+
+      <button type="button" onclick="toggleMobileMenu();" class="md:hidden brutal-btn bg-[#e6f4f9] text-[#002438] px-3 py-2 text-sm">
+        Menu
+      </button>
+    </div>
+
+    <div id="mobileMenu" class="hidden md:hidden border-t-2 border-[#002438] bg-[#fffdf7] px-4 py-3 space-y-2">
+      <button type="button" onclick="openCareerFinder(); toggleMobileMenu();" class="w-full brutal-btn bg-[#ffd84d] text-[#002438] px-4 py-2 text-sm">Career Finder</button>
+      <button type="button" onclick="openSessionModal(); toggleMobileMenu();" class="w-full brutal-btn bg-[#8ff0c9] text-[#002438] px-4 py-2 text-sm">Talk Now</button>
+      <button type="button" onclick="openMentorLoginModal(); toggleMobileMenu();" class="w-full brutal-btn bg-white text-[#00507a] px-4 py-2 text-sm">Mentor Panel</button>
+      <button id="sfxToggleBtnMobile" type="button" onclick="toggleMuteUI();" class="w-full brutal-btn bg-[#e6f4f9] text-[#002438] px-4 py-2 text-sm">SFX On</button>
+    </div>
+  </header>
+
+  <!-- Main Landing -->
+  <main class="relative z-10 max-w-6xl mx-auto px-4 py-10 space-y-12">
+    <section class="grid lg:grid-cols-12 gap-6 items-center">
+      <div class="lg:col-span-7 space-y-5">
+        <span class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#e6f4f9] border-2 border-[#002438] text-xs font-extrabold uppercase tracking-wider text-[#00507a]">
+          AI Career Path Finder First
+        </span>
+        <h1 class="text-4xl sm:text-5xl font-black leading-tight tracking-tight text-[#002438]">
+          Find Your Path. <span class="text-[#00507a]">Build Your Future.</span>
+        </h1>
+        <p class="text-base sm:text-lg text-[#002438]/85 max-w-2xl">
+          Map out realistic, creative Indian career roadmaps from your stream, passion, and hobby—with calm emotional support whenever you need a breather.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <button type="button" onclick="openCareerFinder(); GuideMeSFX.step();" class="brutal-btn bg-[#00507a] text-white px-6 py-3 text-base">
+            Find My Career Path
+          </button>
+          <button type="button" onclick="openSessionModal('sakhsi'); GuideMeSFX.click();" class="brutal-btn bg-[#8ff0c9] text-[#002438] px-5 py-3 text-base">
+            Bonus: Emotional Support
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 brutal-card p-6 bg-[#00507a] text-white space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black uppercase tracking-wider bg-[#2dd4bf] text-[#002438] px-3 py-1 rounded-full border-2 border-[#002438]">
+            Quick Career Launch
+          </span>
+          <span class="text-xs font-bold text-[#bae6f5]">3 Steps</span>
+        </div>
+        <ol class="space-y-2.5 text-sm">
+          <li class="bg-white/10 border border-white/25 rounded-xl px-3.5 py-2.5">1. Pick your stream or class</li>
+          <li class="bg-white/10 border border-white/25 rounded-xl px-3.5 py-2.5">2. Share what genuinely excites you</li>
+          <li class="bg-white/10 border border-white/25 rounded-xl px-3.5 py-2.5">3. Add a hobby to unlock a visual roadmap</li>
+        </ol>
+        <button type="button" onclick="openCareerFinder(); GuideMeSFX.step();" class="w-full brutal-btn bg-[#ffd84d] text-[#002438] py-3">
+          Launch 3-Step Wizard
+        </button>
+      </div>
+    </section>
+
+    <section class="grid md:grid-cols-12 gap-6">
+      <div class="md:col-span-7 brutal-card p-6 space-y-3">
+        <span class="text-xs font-black uppercase px-2.5 py-1 rounded bg-[#e6f4f9] text-[#00507a] border border-[#002438]">Primary Pillar</span>
+        <h2 class="text-2xl font-black">Career Advice & AI Roadmaps</h2>
+        <p class="text-sm text-[#002438]/80">Explore tailored roles, core skills, and practical next steps guided by <strong>MA sir</strong>.</p>
+        <button type="button" onclick="openSessionModal('mh'); GuideMeSFX.click();" class="brutal-btn bg-[#00507a] text-white px-4 py-2 text-sm">
+          Chat with MA sir
+        </button>
+      </div>
+
+      <div class="md:col-span-5 brutal-card p-6 bg-[#f0f7fa] space-y-3">
+        <span class="text-xs font-black uppercase px-2.5 py-1 rounded bg-[#8ff0c9] text-[#002438] border border-[#002438]">Bonus Space</span>
+        <h2 class="text-2xl font-black">Emotional Support</h2>
+        <p class="text-sm text-[#002438]/80">Exam stress, burnout, or tough days—talk gently with <strong>Sakhsi Mam</strong>.</p>
+        <button type="button" onclick="openSessionModal('sakhsi'); GuideMeSFX.click();" class="brutal-btn bg-[#8ff0c9] text-[#002438] px-4 py-2 text-sm">
+          Chat with Sakhsi Mam
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative z-10 border-t-[2.5px] border-[#002438] bg-[#00507a] text-white mt-14">
+    <div class="max-w-6xl mx-auto px-4 py-6 flex flex-wrap items-center justify-between gap-4 text-sm">
+      <span class="font-bold">GuideMe — AI Career Path Finder & Student Support</span>
+      <span class="text-[#bae6f5]">Mentors: MA sir & Sakhsi Mam</span>
+    </div>
+  </footer>
+
+  <!-- Career Path Finder Overlay -->
+  <section id="careerFinderView" class="overlay-screen" aria-label="Career Path Finder">
+    <div class="max-w-5xl w-full mx-auto px-4 py-8 space-y-6 shrink-0">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="inline-block px-3 py-1 rounded-full bg-[#bae6f5] border-2 border-[#002438] text-xs font-black uppercase text-[#00507a]">
+            AI Career Roadmap
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-black">Career Path Finder</h2>
+          <p class="text-sm text-[#002438]/80">Enter your stream, passion, and hobby to map out career options.</p>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button id="cfFindAnotherBtn" type="button" onclick="resetCareerFinder(); GuideMeSFX.step();" class="hidden brutal-btn bg-[#ffd84d] text-[#002438] px-4 py-2 text-sm">
+            Find Another
+          </button>
+          <button type="button" onclick="closeAllOverlays(); GuideMeSFX.click();" class="brutal-btn bg-white text-[#002438] px-4 py-2 text-sm">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Step Pills & Progress -->
+      <div class="space-y-2.5">
+        <div class="flex items-center gap-2">
+          <span id="pill1" class="h-3.5 w-10 rounded-full bg-[#002438] border-2 border-[#002438]"></span>
+          <span id="pill2" class="h-3.5 w-10 rounded-full bg-white border-2 border-[#002438]"></span>
+          <span id="pill3" class="h-3.5 w-10 rounded-full bg-white border-2 border-[#002438]"></span>
+        </div>
+        <div class="w-full h-4 rounded-full bg-white border-2 border-[#002438] overflow-hidden">
+          <div id="cfProgressBar" class="h-full bg-gradient-to-r from-[#00507a] via-[#0082c4] to-[#2dd4bf] transition-all duration-300" style="width: 33%;"></div>
+        </div>
+      </div>
+
+      <!-- 3-Step Form -->
+      <form id="careerFinderForm" onsubmit="handleCareerSubmit(event);" class="brutal-card relative overflow-hidden p-6 sm:p-8">
+        <div id="cfFormBgDecor" class="pointer-events-none overflow-hidden" style="position:absolute; inset:0; z-index:0;" aria-hidden="true">
+          <div class="blueprint-ring" style="position:absolute; right:-70px; bottom:-70px; width:240px; height:240px; border-radius:9999px; border:2px dashed rgba(0,80,122,0.2);"></div>
+          <div class="blueprint-shape" style="position:absolute; left:6%; top:14%; width:44px; height:44px; border:2px solid rgba(0,130,196,0.22); border-radius:10px;"></div>
+          <div class="blueprint-shape" style="position:absolute; right:12%; top:18%; width:32px; height:32px; border:2px solid rgba(45,212,191,0.35); transform:rotate(45deg);"></div>
+        </div>
+
+        <div class="relative z-20 space-y-5">
+          <div id="cfStep1" class="space-y-4">
+            <label for="cfStream" class="block text-xl font-black">Step 1: What is your current stream or class?</label>
+            <select id="cfStream" required class="w-full rounded-xl border-2 border-[#002438] bg-white px-4 py-3 text-base font-semibold">
+              <option value="">Select your stream / class</option>
+              <option value="Class 9-10 (Foundation)">Class 9-10 (Foundation)</option>
+              <option value="Class 11-12 PCM (Science)">Class 11-12 PCM (Science)</option>
+              <option value="Class 11-12 PCB (Medical)">Class 11-12 PCB (Medical)</option>
+              <option value="Class 11-12 Commerce">Class 11-12 Commerce</option>
+              <option value="Class 11-12 Arts / Humanities">Class 11-12 Arts / Humanities</option>
+              <option value="Undergraduate / College">Undergraduate / College</option>
+            </select>
+            <div class="flex justify-end">
+              <button type="button" onclick="goToWizardStep(2); GuideMeSFX.step();" class="brutal-btn bg-[#00507a] text-white px-6 py-2.5">
+                Next
+              </button>
+            </div>
+          </div>
+
+          <div id="cfStep2" class="hidden space-y-4">
+            <label for="cfPassion" class="block text-xl font-black">Step 2: What topics or problems excite you?</label>
+            <input id="cfPassion" type="text" placeholder="e.g., building apps, storytelling, psychology, design" class="w-full rounded-xl border-2 border-[#002438] bg-white px-4 py-3 text-base" />
+            <div class="flex flex-wrap justify-between gap-3">
+              <button type="button" onclick="goToWizardStep(1); GuideMeSFX.step();" class="brutal-btn bg-white text-[#002438] px-5 py-2.5">Back</button>
+              <button type="button" onclick="goToWizardStep(3); GuideMeSFX.step();" class="brutal-btn bg-[#00507a] text-white px-6 py-2.5">Next</button>
+            </div>
+          </div>
+
+          <div id="cfStep3" class="hidden space-y-4">
+            <label for="cfHobby" class="block text-xl font-black">Step 3: What is a favorite hobby or side project?</label>
+            <input id="cfHobby" type="text" placeholder="e.g., video editing, gaming, sketching, music" class="w-full rounded-xl border-2 border-[#002438] bg-white px-4 py-3 text-base" />
+            <div class="flex flex-wrap justify-between gap-3">
+              <button type="button" onclick="goToWizardStep(2); GuideMeSFX.step();" class="brutal-btn bg-white text-[#002438] px-5 py-2.5">Back</button>
+              <div class="flex gap-2.5">
+                <button type="submit" onclick="document.getElementById('cfHobby').value = document.getElementById('cfHobby').value || 'General exploration';" class="brutal-btn bg-[#e6f4f9] text-[#002438] px-4 py-2.5">
+                  Skip / Leave Blank
+                </button>
+                <button id="cfSubmitBtn" type="submit" class="brutal-btn bg-[#00507a] text-white px-6 py-2.5">
+                  Find My Career Options
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- Skeleton Loading State -->
+      <div id="cfLoadingSkeleton" class="hidden space-y-5" aria-live="polite">
+        <div class="flex justify-center">
+          <span class="px-4 py-2 rounded-full bg-[#00507a] text-white border-2 border-[#002438] text-sm font-extrabold">
+            AI is crafting your personalized roadmap...
+          </span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="skeleton-card space-y-3"><div class="skeleton-block h-5 w-2/3"></div><div class="skeleton-block h-4 w-full"></div><div class="skeleton-block h-16 w-full"></div></div>
+          <div class="skeleton-card space-y-3"><div class="skeleton-block h-5 w-3/4"></div><div class="skeleton-block h-4 w-full"></div><div class="skeleton-block h-16 w-full"></div></div>
+          <div class="skeleton-card space-y-3"><div class="skeleton-block h-5 w-1/2"></div><div class="skeleton-block h-4 w-full"></div><div class="skeleton-block h-16 w-full"></div></div>
+        </div>
+      </div>
+
+      <!-- Results Roadmap -->
+      <div id="cfResultsWrap" class="hidden relative overflow-hidden rounded-[20px] border-[2.5px] border-[#002438] p-5 sm:p-6 bg-white/80">
+        <div id="cfResultsBgDecor" class="pointer-events-none overflow-hidden" style="position:absolute; inset:0; z-index:0;" aria-hidden="true">
+          <div class="aurora-orb-a" style="position:absolute; width:360px; height:360px; left:-60px; top:-60px; border-radius:9999px;"></div>
+          <div class="aurora-orb-b" style="position:absolute; width:380px; height:380px; right:-80px; bottom:-80px; border-radius:9999px;"></div>
+        </div>
+        <div id="cfResultsBubblesDecor" class="pointer-events-none overflow-hidden" style="position:absolute; inset:0; z-index:0;" aria-hidden="true">
+          <div class="chat-ripple-ring" style="width:170px; height:170px; right:-30px; top:-30px;"></div>
+          <div class="chat-bubble" style="width:22px; height:22px; left:12%; animation-delay:0s;"></div>
+          <div class="chat-bubble" style="width:14px; height:14px; left:48%; animation-delay:2.5s;"></div>
+          <div class="chat-bubble" style="width:28px; height:28px; left:82%; animation-delay:5s;"></div>
+        </div>
+
+        <div class="relative z-10 space-y-5">
+          <div id="cfRootNode" class="brutal-card bg-[#00507a] text-white p-5 text-center max-w-xl mx-auto"></div>
+          <div class="tree-root-stem"></div>
+          <div class="tree-branch-bar"></div>
+          <div id="cfGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button id="cfLoadMoreBtn" type="button" onclick="loadMoreCareers();" class="brutal-btn bg-[#ffd84d] text-[#002438] px-5 py-2.5">
+              + Explore More Unique Careers
+            </button>
+            <button type="button" onclick="openSessionModal('mh'); GuideMeSFX.click();" class="brutal-btn bg-[#00507a] text-white px-5 py-2.5">
+              Discuss Roadmap with MA sir
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Chat Overlay -->
+  <section id="sessionView" class="overlay-screen" aria-label="Live Chat">
+    <div class="chat-bg-decor pointer-events-none overflow-hidden" style="position:fixed; inset:0; z-index:0;" aria-hidden="true">
+      <div class="chat-ripple-ring" style="width:220px; height:220px; left:-50px; bottom:-50px;"></div>
+      <div class="chat-bubble" style="width:20px; height:20px; left:18%; animation-delay:1s;"></div>
+      <div class="chat-bubble" style="width:16px; height:16px; left:65%; animation-delay:4s;"></div>
+    </div>
+
+    <div class="relative z-10 max-w-3xl w-full mx-auto px-4 py-4 flex flex-col h-[100dvh] max-h-[100dvh] gap-3">
+      <div class="brutal-card bg-[#00507a] text-white px-4 py-3 flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="sessionTitle" class="font-black text-lg">Chat with MA sir</h2>
+          <p id="sessionSubtitle" class="text-xs text-[#bae6f5]">Career guidance & mentorship</p>
+        </div>
+        <button type="button" onclick="closeAllOverlays(); GuideMeSFX.click();" class="brutal-btn bg-white text-[#002438] px-3 py-1.5 text-sm">
+          Close
+        </button>
+      </div>
+
+      <div id="sessionMessages" class="brutal-card flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-white/95">
+        <div class="text-sm text-[#002438]/70">Start a conversation below.</div>
+      </div>
+
+      <form onsubmit="sendChatMessage(event);" class="flex gap-2 shrink-0">
+        <input id="chatInput" type="text" required placeholder="Type your message..." class="flex-1 rounded-xl border-2 border-[#002438] bg-white px-4 py-3 text-sm" />
+        <button type="submit" class="brutal-btn bg-[#8ff0c9] text-[#002438] px-5 py-3 text-sm">Send</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Mentor Auth Modal -->
+  <div id="mentorAuthModal" class="hidden fixed inset-0 z-50 modal-backdrop bg-[#002438]/50 flex items-center justify-center p-4">
+    <form onsubmit="handleMentorLogin(event);" class="brutal-card w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-black">Mentor Panel Login</h3>
+        <button type="button" onclick="closeMentorAuthModal();" class="brutal-btn bg-white px-2.5 py-1 text-xs">X</button>
+      </div>
+      <select id="mentorSelect" class="w-full rounded-xl border-2 border-[#002438] px-3 py-2.5 text-sm font-semibold">
+        <option value="mh">MA sir (Career Mentor)</option>
+        <option value="sakhsi">Sakhsi Mam (Emotional Support)</option>
+      </select>
+      <input id="mentorPasscode" type="password" required placeholder="Enter server-verified passcode" class="w-full rounded-xl border-2 border-[#002438] px-3 py-2.5 text-sm" />
+      <p id="mentorAuthError" class="text-xs font-bold text-red-600 hidden"></p>
+      <button type="submit" class="w-full brutal-btn bg-[#00507a] text-white py-2.5 text-sm">Unlock Panel</button>
+    </form>
+  </div>
+
+  <!-- Session Picker Modal -->
+  <div id="sessionModal" class="hidden fixed inset-0 z-50 modal-backdrop bg-[#002438]/50 flex items-center justify-center p-4">
+    <div class="brutal-card w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-black">Choose a Mentor</h3>
+        <button type="button" onclick="closeSessionModal();" class="brutal-btn bg-white px-2.5 py-1 text-xs">X</button>
+      </div>
+      <button type="button" onclick="closeSessionModal(); openLiveChat('mh');" class="w-full brutal-btn bg-[#00507a] text-white p-4 text-left">
+        <div class="font-black">MA sir</div>
+        <div class="text-xs text-[#bae6f5]">Career Pathing, Streams & Roadmaps</div>
+      </button>
+      <button type="button" onclick="closeSessionModal(); openLiveChat('sakhsi');" class="w-full brutal-btn bg-[#8ff0c9] text-[#002438] p-4 text-left">
+        <div class="font-black">Sakhsi Mam</div>
+        <div class="text-xs text-[#002438]/80">Bonus: Emotional Support & Stress Relief</div>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 1. Zero-dependency Web Audio SFX
+    const GuideMeSFX = (() => {
+      let ctx = null;
+      let muted = false;
+      try { muted = localStorage.getItem("guideme_sfx_muted") === "1"; } catch (_) {}
+
+      function ensureCtx() {
+        if (muted) return null;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!ctx) ctx = new AudioCtx();
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, duration = 0.08, type = "sine", gainVal = 0.05) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      return {
+        click: () => tone(520, 0.05, "triangle", 0.04),
+        step: () => { tone(620, 0.06, "sine", 0.04); setTimeout(() => tone(780, 0.07, "sine", 0.03), 45); },
+        success: () => { [523.25, 659.25, 783.99, 987.77].forEach((f, i) => setTimeout(() => tone(f, 0.16, "triangle", 0.035), i * 55)); },
+        send: () => tone(680, 0.07, "sine", 0.045),
+        isMuted: () => muted,
+        setMuted: (v) => {
+          muted = Boolean(v);
+          try { localStorage.setItem("guideme_sfx_muted", muted ? "1" : "0"); } catch (_) {}
+        }
+      };
+    })();
+
+    function syncMuteLabels() {
+      const label = GuideMeSFX.isMuted() ? "SFX Off" : "SFX On";
+      const a = document.getElementById("sfxToggleBtn");
+      const b = document.getElementById("sfxToggleBtnMobile");
+      if (a) a.textContent = label;
+      if (b) b.textContent = label;
+    }
+
+    function toggleMuteUI() {
+      GuideMeSFX.setMuted(!GuideMeSFX.isMuted());
+      syncMuteLabels();
+      if (!GuideMeSFX.isMuted()) GuideMeSFX.click();
+    }
+    syncMuteLabels();
+
+    // 2. Scrollable Particle Network Background
+    (() => {
+      const canvas = document.getElementById("bgParticles");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const colors = ["rgba(0,80,122,0.34)", "rgba(0,130,196,0.3)", "rgba(45,212,191,0.34)"];
+      let width = 0, height = 0, particles = [];
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(document.documentElement.scrollWidth, window.innerWidth);
+        height = Math.max(document.documentElement.scrollHeight, window.innerHeight);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const targetCount = Math.max(32, Math.min(140, Math.floor((width * height) / 28000)));
+        if (particles.length !== targetCount) {
+          particles = Array.from({ length: targetCount }, (_, i) => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.45,
+            vy: (Math.random() - 0.5) * 0.45,
+            r: 2 + Math.random() * 2.5,
+            color: colors[i % colors.length]
+          }));
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!reducedMotion) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 0 || p.x > width) p.vx *= -1;
+            if (p.y < 0 || p.y > height) p.vy *= -1;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const q = particles[j];
+            const dx = p.x - q.x;
+            const dy = p.y - q.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 130) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.strokeStyle = `rgba(0,80,122,${(1 - dist / 130) * 0.16})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+        if (!reducedMotion) requestAnimationFrame(draw);
+      }
+
+      resize();
+      draw();
+      window.addEventListener("resize", resize);
+      if (window.ResizeObserver) new ResizeObserver(resize).observe(document.body);
+    })();
+
+    // 3. Navigation & Wizard State
+    let careerProfile = { stream: "", passion: "", hobby: "" };
+    let shownCareerTitles = [];
+    let selectedCareerIndex = 0;
+    let currentCareers = [];
+    let activeMentorId = "mh";
+
+    function toggleMobileMenu() {
+      document.getElementById("mobileMenu").classList.toggle("hidden");
+    }
+
+    function closeAllOverlays() {
+      document.querySelectorAll(".overlay-screen").forEach((el) => el.classList.remove("active"));
+    }
+
+    function openCareerFinder() {
+      closeAllOverlays();
+      document.getElementById("careerFinderView").classList.add("active");
+      goToWizardStep(1);
+    }
+
+    function goToWizardStep(step) {
+      [1, 2, 3].forEach((n) => {
+        document.getElementById("cfStep" + n).classList.toggle("hidden", n !== step);
+        const pill = document.getElementById("pill" + n);
+        pill.className = n <= step
+          ? "h-3.5 w-10 rounded-full bg-[#002438] border-2 border-[#002438]"
+          : "h-3.5 w-10 rounded-full bg-white border-2 border-[#002438]";
+      });
+      document.getElementById("cfProgressBar").style.width = (step * 33.33) + "%";
+    }
+
+    function resetCareerFinder() {
+      document.getElementById("careerFinderForm").classList.remove("hidden");
+      document.getElementById("cfLoadingSkeleton").classList.add("hidden");
+      document.getElementById("cfResultsWrap").classList.add("hidden");
+      document.getElementById("cfFindAnotherBtn").classList.add("hidden");
+      shownCareerTitles = [];
+      currentCareers = [];
+      goToWizardStep(1);
+    }
+
+    async function fetchCareersFromBackend(payload) {
+      const res = await fetch("/api/career-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("Backend request failed");
+      const data = await res.json();
+      return Array.isArray(data.careers) ? data.careers : [];
+    }
+
+    async function handleCareerSubmit(event) {
+      event.preventDefault();
+      careerProfile = {
+        stream: document.getElementById("cfStream").value.trim(),
+        passion: document.getElementById("cfPassion").value.trim() || "Exploring",
+        hobby: document.getElementById("cfHobby").value.trim() || "General exploration"
+      };
+      shownCareerTitles = [];
+
+      document.getElementById("careerFinderForm").classList.add("hidden");
+      document.getElementById("cfResultsWrap").classList.add("hidden");
+      document.getElementById("cfFindAnotherBtn").classList.add("hidden");
+      document.getElementById("cfLoadingSkeleton").classList.remove("hidden");
+
+      const submitBtn = document.getElementById("cfSubmitBtn");
+      submitBtn.disabled = true;
+
+      try {
+        const list = await fetchCareersFromBackend({ ...careerProfile, exclude: [] });
+        currentCareers = list;
+        shownCareerTitles = list.map((c) => c.title);
+        selectedCareerIndex = 0;
+        renderCareerRoadmap();
+        GuideMeSFX.success();
+      } catch (err) {
+        alert("Unable to load careers right now. Please try again.");
+        resetCareerFinder();
+      } finally {
+        submitBtn.disabled = false;
+        document.getElementById("cfLoadingSkeleton").classList.add("hidden");
+      }
+    }
+
+    async function loadMoreCareers() {
+      const btn = document.getElementById("cfLoadMoreBtn");
+      const grid = document.getElementById("cfGrid");
+      btn.disabled = true;
+
+      const skeletons = Array.from({ length: 3 }, () => {
+        const div = document.createElement("div");
+        div.className = "skeleton-card cf-more-skeleton space-y-3";
+        div.setAttribute("aria-hidden", "true");
+        div.innerHTML = '<div class="skeleton-block h-5 w-2/3"></div><div class="skeleton-block h-4 w-full"></div><div class="skeleton-block h-14 w-full"></div>';
+        return div;
+      });
+      skeletons.forEach((s) => grid.appendChild(s));
+
+      try {
+        const more = await fetchCareersFromBackend({
+          ...careerProfile,
+          exclude: shownCareerTitles
+        });
+        more.forEach((item) => {
+          if (!shownCareerTitles.includes(item.title)) {
+            shownCareerTitles.push(item.title);
+            currentCareers.push(item);
+          }
+        });
+        renderCareerRoadmap();
+        GuideMeSFX.success();
+      } catch (err) {
+        grid.querySelectorAll(".cf-more-skeleton").forEach((s) => s.remove());
+        alert("Could not fetch more careers right now.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderCareerRoadmap() {
+      const root = document.getElementById("cfRootNode");
+      const grid = document.getElementById("cfGrid");
+      root.innerHTML = `
+        <div class="text-xs uppercase tracking-wider text-[#bae6f5] font-bold">Student Roadmap Root</div>
+        <div class="text-2xl font-black mt-1">${escapeHtml(careerProfile.stream || "Your Stream")}</div>
+        <div class="text-sm text-white/85 mt-1">Passion: ${escapeHtml(careerProfile.passion)} • Hobby: ${escapeHtml(careerProfile.hobby)}</div>
+      `;
+
+      grid.innerHTML = "";
+      currentCareers.forEach((career, idx) => {
+        const card = document.createElement("article");
+        card.className = `career-node-card p-4 space-y-2.5 ${idx === selectedCareerIndex ? "selected" : ""}`;
+        card.onclick = () => {
+          selectedCareerIndex = idx;
+          GuideMeSFX.click();
+          renderCareerRoadmap();
+        };
+        const skills = Array.isArray(career.keySkills) ? career.keySkills.slice(0, 3) : [];
+        const steps = Array.isArray(career.nextSteps) ? career.nextSteps.slice(0, 2) : [];
+        card.innerHTML = `
+          <h3 class="font-black text-lg">${escapeHtml(career.title)}</h3>
+          <p class="text-xs opacity-85">${escapeHtml(career.tagline || "")}</p>
+          <p class="text-sm">${escapeHtml(career.whyItFits || "")}</p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${skills.map((s) => `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#e6f4f9] text-[#002438] border border-[#002438]">${escapeHtml(s)}</span>`).join("")}
+          </div>
+          ${steps.length ? `<ul class="text-xs list-disc pl-4 space-y-1 opacity-90">${steps.map((st) => `<li>${escapeHtml(st)}</li>`).join("")}</ul>` : ""}
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById("cfResultsWrap").classList.remove("hidden");
+      document.getElementById("cfFindAnotherBtn").classList.remove("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    // 4. Modals & Chat
+    function openSessionModal(defaultMentor = "mh") {
+      activeMentorId = defaultMentor;
+      document.getElementById("sessionModal").classList.remove("hidden");
+    }
+    function closeSessionModal() {
+      document.getElementById("sessionModal").classList.add("hidden");
+    }
+    function openMentorLoginModal() {
+      document.getElementById("mentorAuthError").classList.add("hidden");
+      document.getElementById("mentorAuthModal").classList.remove("hidden");
+    }
+    function closeMentorAuthModal() {
+      document.getElementById("mentorAuthModal").classList.add("hidden");
+    }
+
+    function openLiveChat(mentorId) {
+      activeMentorId = mentorId;
+      closeAllOverlays();
+      document.getElementById("sessionView").classList.add("active");
+      const isMA = mentorId === "mh";
+      document.getElementById("sessionTitle").textContent = isMA ? "Chat with MA sir" : "Chat with Sakhsi Mam";
+      document.getElementById("sessionSubtitle").textContent = isMA ? "Career guidance & roadmaps" : "Bonus: Emotional support & stress relief";
+    }
+
+    function sendChatMessage(event) {
+      event.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const box = document.getElementById("sessionMessages");
+      const msg = document.createElement("div");
+      msg.className = "ml-auto max-w-[80%] rounded-2xl bg-[#00507a] text-white px-4 py-2.5 text-sm font-medium";
+      msg.textContent = text;
+      box.appendChild(msg);
+      box.scrollTop = box.scrollHeight;
+      input.value = "";
+      GuideMeSFX.send();
+    }
+
+    async function handleMentorLogin(event) {
+      event.preventDefault();
+      const mentorId = document.getElementById("mentorSelect").value;
+      const passcode = document.getElementById("mentorPasscode").value;
+      const errEl = document.getElementById("mentorAuthError");
+
+      const res = await fetch("/api/mentor-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mentorId, passcode })
+      });
+      const data = await res.json().catch(() => ({ ok: false }));
+
+      if (data.ok) {
+        closeMentorAuthModal();
+        GuideMeSFX.success();
+        openLiveChat(mentorId);
+      } else {
+        errEl.textContent = data.error || "Invalid passcode.";
+        errEl.classList.remove("hidden");
+      }
+    }
+  </script>
+</body>
+</html>
