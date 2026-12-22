@@ -1,4 +1,3 @@
-// api/mentor-auth.js
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
@@ -11,11 +10,11 @@ export default async function handler(req, res) {
   };
 
   const expected = expectedMap[mentorId];
-  if (!expected) {
+  if (!expected || !String(expected).trim()) {
     return res.status(500).json({ ok: false, error: "Mentor passcode is not configured on the server." });
   }
 
-  if (String(passcode) === String(expected)) {
+  if (String(passcode).trim() === String(expected).trim()) {
     return res.status(200).json({ ok: true, mentorId });
   }
 
