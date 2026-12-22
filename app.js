@@ -91,15 +91,19 @@ syncMuteLabels();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const targetCount = Math.max(32, Math.min(140, Math.floor((width * height) / 28000)));
-    if (particles.length !== targetCount) {
-      particles = Array.from({ length: targetCount }, (_, i) => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
-        r: 2 + Math.random() * 2.5,
-        color: colors[i % colors.length]
-      }));
+    if (particles.length < targetCount) {
+      for (let i = particles.length; i < targetCount; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          r: 2 + Math.random() * 2.5,
+          color: colors[i % colors.length]
+        });
+      }
+    } else if (particles.length > targetCount) {
+      particles.length = targetCount;
     }
   }
 
@@ -396,15 +400,16 @@ async function sendChatMessage(event) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mentorId: activeMentorId, message: text })
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Could not reach /api/chat right now.");
     const replyBubble = document.createElement("div");
     replyBubble.className = "mr-auto max-w-[80%] rounded-2xl bg-[#e6f4f9] text-[#002438] border border-[#002438] px-4 py-2.5 text-sm";
     replyBubble.textContent = data.reply || "Mentor note queued.";
     box.appendChild(replyBubble);
-  } catch (_) {
+  } catch (err) {
     const errBubble = document.createElement("div");
     errBubble.className = "mr-auto max-w-[80%] rounded-2xl bg-red-50 text-red-700 border border-red-300 px-4 py-2.5 text-sm";
-    errBubble.textContent = "Could not reach /api/chat right now.";
+    errBubble.textContent = err.message || "Could not reach /api/chat right now.";
     box.appendChild(errBubble);
   }
   box.scrollTop = box.scrollHeight;
@@ -415,21 +420,44 @@ async function handleMentorLogin(event) {
   const mentorId = document.getElementById("mentorSelect").value;
   const passcode = document.getElementById("mentorPasscode").value;
   const errEl = document.getElementById("mentorAuthError");
+  errEl.classList.add("hidden");
 
-  const res = await fetch("/api/mentor-auth", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mentorId, passcode })
-  });
-  const data = await res.json().catch(() => ({ ok: false }));
+  try {
+    const res = await fetch("/api/mentor-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mentorId, passcode })
+    });
+    const data = await res.json().catch(() => ({ ok: false }));
 
-  if (data.ok) {
-    document.getElementById("mentorPasscode").value = "";
-    closeMentorAuthModal();
-    GuideMeSFX.success();
-    openLiveChat(mentorId);
-  } else {
-    errEl.textContent = data.error || "Invalid passcode.";
+    if (res.ok && data.ok) {
+      document.getElementById("mentorPasscode").value = "";
+      closeMentorAuthModal();
+      GuideMeSFX.success();
+      openLiveChat(mentorId);
+    } else {
+      errEl.textContent = data.error || "Invalid passcode.";
+      errEl.classList.remove("hidden");
+    }
+  } catch (_) {
+    errEl.textContent = "Network error. Please try again.";
     errEl.classList.remove("hidden");
   }
 }
+
+window.openSessionModal = openSessionModal;
+window.closeSessionModal = closeSessionModal;
+window.openMentorLoginModal = openMentorLoginModal;
+window.closeMentorAuthModal = closeMentorAuthModal;
+window.openCareerFinder = openCareerFinder;
+window.closeAllOverlays = closeAllOverlays;
+window.toggleMobileMenu = toggleMobileMenu;
+window.toggleMuteUI = toggleMuteUI;
+window.goToWizardStep = goToWizardStep;
+window.skipHobbyAndSubmit = skipHobbyAndSubmit;
+window.resetCareerFinder = resetCareerFinder;
+window.handleCareerSubmit = handleCareerSubmit;
+window.loadMoreCareers = loadMoreCareers;
+window.openLiveChat = openLiveChat;
+window.sendChatMessage = sendChatMessage;
+window.handleMentorLogin = handleMentorLogin;
